@@ -6,6 +6,22 @@ function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
 }
 
+function Banner({ status }) {
+  if (!status.message) {
+    return null;
+  }
+
+  return (
+    <p
+      className={`rounded-xl px-4 py-3 text-sm ${
+        status.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      {status.message}
+    </p>
+  );
+}
+
 function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
@@ -31,6 +47,8 @@ export default function ReceptionistDashboard() {
     doctorId: "",
     appointmentTime: ""
   });
+  const [rescheduleDrafts, setRescheduleDrafts] = useState({});
+  const [statusDrafts, setStatusDrafts] = useState({});
 
   async function loadDashboard() {
     try {
@@ -44,6 +62,19 @@ export default function ReceptionistDashboard() {
       setData(dashboardResult);
       setPatients(patientResult);
       setDoctors(doctorResult);
+      setRescheduleDrafts(
+        Object.fromEntries(
+          dashboardResult.upcomingAppointments.map((appointment) => [
+            appointment.appointment_id,
+            new Date(appointment.appointment_time).toISOString().slice(0, 16)
+          ])
+        )
+      );
+      setStatusDrafts(
+        Object.fromEntries(
+          dashboardResult.upcomingAppointments.map((appointment) => [appointment.appointment_id, appointment.status])
+        )
+      );
     } catch (loadError) {
       setError(loadError.message || "Unable to load receptionist dashboard data.");
     } finally {
@@ -86,6 +117,70 @@ export default function ReceptionistDashboard() {
       setBookingStatus({ type: "error", message: submitError.message || "Unable to book appointment." });
     } finally {
       setIsBooking(false);
+    }
+  }
+
+  async function handleReschedule(appointmentId) {
+    const actionKey = `reschedule-${appointmentId}`;
+    setActiveActionKey(actionKey);
+    setActionStatus({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/appointments/${appointmentId}/reschedule`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          appointmentTime: rescheduleDrafts[appointmentId],
+          status: "Rescheduled"
+        })
+      });
+
+      setActionStatus({ type: "success", message: result.message || "Appointment rescheduled." });
+      await loadDashboard();
+    } catch (actionError) {
+      setActionStatus({ type: "error", message: actionError.message || "Unable to reschedule appointment." });
+    } finally {
+      setActiveActionKey("");
+    }
+  }
+
+  async function handleCancel(appointmentId) {
+    const actionKey = `cancel-${appointmentId}`;
+    setActiveActionKey(actionKey);
+    setActionStatus({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/appointments/${appointmentId}/cancel`, {
+        method: "PATCH"
+      });
+
+      setActionStatus({ type: "success", message: result.message || "Appointment cancelled." });
+      await loadDashboard();
+    } catch (actionError) {
+      setActionStatus({ type: "error", message: actionError.message || "Unable to cancel appointment." });
+    } finally {
+      setActiveActionKey("");
+    }
+  }
+
+  async function handleStatusUpdate(appointmentId) {
+    const actionKey = `status-${appointmentId}`;
+    setActiveActionKey(actionKey);
+    setActionStatus({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/appointments/${appointmentId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: statusDrafts[appointmentId]
+        })
+      });
+
+      setActionStatus({ type: "success", message: result.message || "Appointment status updated." });
+      await loadDashboard();
+    } catch (actionError) {
+      setActionStatus({ type: "error", message: actionError.message || "Unable to update appointment status." });
+    } finally {
+      setActiveActionKey("");
     }
   }
 
@@ -184,25 +279,8 @@ export default function ReceptionistDashboard() {
                 required
               />
 
-              {bookingStatus.message ? (
-                <p
-                  className={`rounded-xl px-4 py-3 text-sm md:col-span-2 ${
-                    bookingStatus.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
-                  }`}
-                >
-                  {bookingStatus.message}
-                </p>
-              ) : null}
-
-              {actionStatus.message ? (
-                <p
-                  className={`rounded-xl px-4 py-3 text-sm md:col-span-2 ${
-                    actionStatus.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
-                  }`}
-                >
-                  {actionStatus.message}
-                </p>
-              ) : null}
+              <Banner status={bookingStatus} />
+              <Banner status={actionStatus} />
 
               <button
                 className="rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70 md:col-span-2"
@@ -230,9 +308,61 @@ export default function ReceptionistDashboard() {
                       <p className="font-semibold text-slate-900">{item.patient_name}</p>
                       <span className="text-sm text-brand-700">{formatDateTime(item.appointment_time)}</span>
                     </div>
-                    <p className="mt-2 text-sm text-slate-600">
-                      Doctor: {item.doctor_name} | Status: {item.status}
-                    </p>
+                    <div className="mt-3 grid gap-3 md:grid-cols-[1fr_1fr_auto]">
+                      <input
+                        className="rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                        type="datetime-local"
+                        value={rescheduleDrafts[item.appointment_id] || ""}
+                        onChange={(event) =>
+                          setRescheduleDrafts((current) => ({
+                            ...current,
+                            [item.appointment_id]: event.target.value
+                          }))
+                        }
+                      />
+                      <select
+                        className="rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                        value={statusDrafts[item.appointment_id] || item.status}
+                        onChange={(event) =>
+                          setStatusDrafts((current) => ({
+                            ...current,
+                            [item.appointment_id]: event.target.value
+                          }))
+                        }
+                      >
+                        {["Pending Approval", "Scheduled", "Rescheduled", "Checked In", "In Consultation", "Completed", "Cancelled"].map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-70"
+                        type="button"
+                        disabled={activeActionKey === `status-${item.appointment_id}`}
+                        onClick={() => handleStatusUpdate(item.appointment_id)}
+                      >
+                        Status
+                      </button>
+                    </div>
+                    <div className="mt-3 flex flex-wrap gap-3">
+                      <button
+                        className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-70"
+                        type="button"
+                        disabled={activeActionKey === `reschedule-${item.appointment_id}`}
+                        onClick={() => handleReschedule(item.appointment_id)}
+                      >
+                        {activeActionKey === `reschedule-${item.appointment_id}` ? "Working..." : "Reschedule"}
+                      </button>
+                      <button
+                        className="rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-70"
+                        type="button"
+                        disabled={activeActionKey === `cancel-${item.appointment_id}` || item.status === "Cancelled"}
+                        onClick={() => handleCancel(item.appointment_id)}
+                      >
+                        {activeActionKey === `cancel-${item.appointment_id}` ? "Working..." : "Cancel"}
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>

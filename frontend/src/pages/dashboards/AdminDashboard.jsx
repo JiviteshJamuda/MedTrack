@@ -44,6 +44,7 @@ export default function AdminDashboard() {
   const [roleDrafts, setRoleDrafts] = useState({});
   const [passwordDrafts, setPasswordDrafts] = useState({});
   const [departmentDrafts, setDepartmentDrafts] = useState({});
+  const [appointmentStatusDrafts, setAppointmentStatusDrafts] = useState({});
   const [newDepartmentName, setNewDepartmentName] = useState("");
   const [activeActionKey, setActiveActionKey] = useState("");
 
@@ -67,6 +68,9 @@ export default function AdminDashboard() {
       setSystemHealth(healthResult);
       setRoleDrafts(Object.fromEntries(usersResult.map((user) => [user.user_id, String(user.role_id)])));
       setDepartmentDrafts(Object.fromEntries(departmentsResult.map((department) => [department.department_id, department.department_name])));
+      setAppointmentStatusDrafts(
+        Object.fromEntries(summaryResult.recentAppointments.map((appointment) => [appointment.appointment_id, appointment.status]))
+      );
     } catch (loadError) {
       setError(loadError.message || "Unable to load admin dashboard data.");
     } finally {
@@ -159,6 +163,27 @@ export default function AdminDashboard() {
       await loadDashboard();
     } catch (actionError) {
       setStatus({ type: "error", message: actionError.message || "Unable to update department." });
+    } finally {
+      setActiveActionKey("");
+    }
+  }
+
+  async function handleAppointmentStatusUpdate(appointmentId) {
+    setActiveActionKey(`appointment-${appointmentId}`);
+    setStatus({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/appointments/${appointmentId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: appointmentStatusDrafts[appointmentId]
+        })
+      });
+
+      setStatus({ type: "success", message: result.message || "Appointment status updated." });
+      await loadDashboard();
+    } catch (actionError) {
+      setStatus({ type: "error", message: actionError.message || "Unable to update appointment status." });
     } finally {
       setActiveActionKey("");
     }
@@ -257,6 +282,52 @@ export default function AdminDashboard() {
           </div>
 
           <div className="space-y-6">
+            <div className="rounded-3xl bg-white p-6 shadow-sm">
+              <h3 className="text-xl font-semibold text-slate-900">Appointment approvals</h3>
+              <div className="mt-5 space-y-3">
+                {isLoading ? <EmptyState message="Loading appointment requests..." /> : null}
+                {!isLoading && summary.recentAppointments.length === 0 ? (
+                  <EmptyState message="No recent appointments were found in the database." />
+                ) : null}
+                {!isLoading &&
+                  summary.recentAppointments.map((item) => (
+                    <div key={item.appointment_id} className="rounded-2xl bg-slate-50 px-4 py-4">
+                      <div className="flex items-center justify-between gap-4">
+                        <p className="font-semibold text-slate-900">{item.patient_name}</p>
+                        <span className="text-sm text-brand-700">{new Date(item.appointment_time).toLocaleString()}</span>
+                      </div>
+                      <p className="mt-2 text-sm text-slate-600">Doctor: {item.doctor_name}</p>
+                      <div className="mt-3 grid gap-3 md:grid-cols-[1fr_auto]">
+                        <select
+                          className="rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                          value={appointmentStatusDrafts[item.appointment_id] || item.status}
+                          onChange={(event) =>
+                            setAppointmentStatusDrafts((current) => ({
+                              ...current,
+                              [item.appointment_id]: event.target.value
+                            }))
+                          }
+                        >
+                          {["Pending Approval", "Scheduled", "Rescheduled", "Checked In", "In Consultation", "Completed", "Cancelled"].map((status) => (
+                            <option key={status} value={status}>
+                              {status}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-70"
+                          type="button"
+                          disabled={activeActionKey === `appointment-${item.appointment_id}`}
+                          onClick={() => handleAppointmentStatusUpdate(item.appointment_id)}
+                        >
+                          {activeActionKey === `appointment-${item.appointment_id}` ? "Saving..." : "Update Status"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
             <div className="rounded-3xl bg-white p-6 shadow-sm">
               <h3 className="text-xl font-semibold text-slate-900">System health</h3>
               {isLoading ? <div className="mt-5"><EmptyState message="Loading system health..." /></div> : null}

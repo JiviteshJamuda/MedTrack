@@ -1,5 +1,37 @@
 import { query } from "../config/db.js";
 
+function parseDoctorNotes(doctorNotes) {
+  if (!doctorNotes) {
+    return {
+      generalNotes: "",
+      diagnosis: "",
+      treatment: "",
+      chronicIllnesses: "",
+      disabilityNotes: ""
+    };
+  }
+
+  try {
+    const parsed = JSON.parse(doctorNotes);
+
+    return {
+      generalNotes: parsed.generalNotes || "",
+      diagnosis: parsed.diagnosis || "",
+      treatment: parsed.treatment || "",
+      chronicIllnesses: parsed.chronicIllnesses || "",
+      disabilityNotes: parsed.disabilityNotes || ""
+    };
+  } catch (error) {
+    return {
+      generalNotes: doctorNotes,
+      diagnosis: "",
+      treatment: "",
+      chronicIllnesses: "",
+      disabilityNotes: ""
+    };
+  }
+}
+
 export async function findPatientByUserId(userId) {
   const rows = await query(
     `SELECT patient_id, user_id, age, gender
@@ -23,7 +55,7 @@ export async function findPatientById(patientId) {
 }
 
 export async function findPatientMedicalRecords(userId) {
-  return query(
+  const rows = await query(
     `SELECT a.appointment_id, a.appointment_time, a.status,
             pr.prescription_id, pr.doctor_notes, pr.dispensed,
             lt.test_id, lt.test_type, lt.result, lt.status AS lab_status
@@ -35,4 +67,9 @@ export async function findPatientMedicalRecords(userId) {
      ORDER BY a.appointment_time DESC`,
     [userId]
   );
+
+  return rows.map((row) => ({
+    ...row,
+    medical_record: parseDoctorNotes(row.doctor_notes)
+  }));
 }

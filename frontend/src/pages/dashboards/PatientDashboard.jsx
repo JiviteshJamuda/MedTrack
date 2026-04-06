@@ -6,6 +6,22 @@ function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
 }
 
+function StatusBanner({ status }) {
+  if (!status.message) {
+    return null;
+  }
+
+  return (
+    <p
+      className={`rounded-xl px-4 py-3 text-sm ${
+        status.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      {status.message}
+    </p>
+  );
+}
+
 function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
@@ -18,12 +34,13 @@ export default function PatientDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [bookingStatus, setBookingStatus] = useState({ type: "", message: "" });
+  const [actionStatus, setActionStatus] = useState({ type: "", message: "" });
   const [isBooking, setIsBooking] = useState(false);
+  const [activeAppointmentId, setActiveAppointmentId] = useState(null);
   const [bookingForm, setBookingForm] = useState({
     doctorId: "",
     appointmentTime: ""
   });
-
   async function loadDashboard() {
     try {
       setError("");
@@ -77,13 +94,31 @@ export default function PatientDashboard() {
         })
       });
 
-      setBookingStatus({ type: "success", message: result.message || "Appointment booked successfully." });
+      setBookingStatus({ type: "success", message: result.message || "Booking request sent for approval." });
       setBookingForm({ doctorId: "", appointmentTime: "" });
       await loadDashboard();
     } catch (submitError) {
       setBookingStatus({ type: "error", message: submitError.message || "Unable to book appointment." });
     } finally {
       setIsBooking(false);
+    }
+  }
+
+  async function handleCancel(appointmentId) {
+    setActiveAppointmentId(appointmentId);
+    setActionStatus({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/appointments/${appointmentId}/cancel`, {
+        method: "PATCH"
+      });
+
+      setActionStatus({ type: "success", message: result.message || "Appointment cancelled." });
+      await loadDashboard();
+    } catch (actionError) {
+      setActionStatus({ type: "error", message: actionError.message || "Unable to cancel appointment." });
+    } finally {
+      setActiveAppointmentId(null);
     }
   }
 
@@ -137,15 +172,11 @@ export default function PatientDashboard() {
                 />
               </label>
 
-              {bookingStatus.message ? (
-                <p
-                  className={`rounded-xl px-4 py-3 text-sm md:col-span-2 ${
-                    bookingStatus.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
-                  }`}
-                >
-                  {bookingStatus.message}
-                </p>
-              ) : null}
+              <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-700 md:col-span-2">
+                Patient bookings are sent as approval requests. A doctor, admin, or receptionist must approve them.
+              </p>
+
+              <StatusBanner status={bookingStatus} />
 
               <button
                 className="rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70 md:col-span-2"
@@ -161,6 +192,7 @@ export default function PatientDashboard() {
             <h3 className="text-xl font-semibold text-slate-900">Appointments from your database records</h3>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
+              <StatusBanner status={actionStatus} />
               {!error && isLoading ? <EmptyState message="Loading appointments..." /> : null}
               {!error && !isLoading && appointments.length === 0 ? (
                 <EmptyState message="No appointments or bookings were found for this patient in the database." />
@@ -176,6 +208,16 @@ export default function PatientDashboard() {
                     <p className="mt-2 text-sm text-slate-600">
                       {item.specialization} | Status: {item.status}
                     </p>
+                    <div className="mt-4 flex flex-wrap gap-3">
+                      <button
+                        className="rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-70"
+                        type="button"
+                        disabled={activeAppointmentId === item.appointment_id || item.status === "Cancelled"}
+                        onClick={() => handleCancel(item.appointment_id)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>
@@ -193,11 +235,22 @@ export default function PatientDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                records.slice(0, 5).map((record) => (
-                  <div key={`${record.appointment_id}-${record.test_id || "record"}`} className="rounded-2xl bg-slate-50 px-4 py-4">
+                records.slice(0, 10).map((record, index) => (
+                  <div key={`${record.appointment_id}-${record.test_id || index}`} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <p className="font-semibold text-slate-900">Appointment #{record.appointment_id}</p>
+                    <p className="mt-1 text-sm text-slate-600">Diagnosis: {record.medical_record?.diagnosis || "Not recorded"}</p>
+                    <p className="mt-1 text-sm text-slate-600">Treatment: {record.medical_record?.treatment || "Not recorded"}</p>
                     <p className="mt-1 text-sm text-slate-600">
-                      Prescription: {record.prescription_id || "Not created"} | Lab test: {record.test_type || "None"}
+                      Chronic illness history: {record.medical_record?.chronicIllnesses || "Not recorded"}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Disability record: {record.medical_record?.disabilityNotes || "Not recorded"}
+                    </p>
+                    <p className="mt-1 text-sm text-slate-600">
+                      Notes: {record.medical_record?.generalNotes || "Not recorded"}
+                    </p>
+                    <p className="mt-2 text-sm text-slate-500">
+                      Lab test: {record.test_type || "None"} | Result: {record.result || "Pending"}
                     </p>
                   </div>
                 ))}

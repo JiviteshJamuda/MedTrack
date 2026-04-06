@@ -6,6 +6,22 @@ function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
 }
 
+function Banner({ status }) {
+  if (!status.message) {
+    return null;
+  }
+
+  return (
+    <p
+      className={`rounded-xl px-4 py-3 text-sm ${
+        status.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
+      }`}
+    >
+      {status.message}
+    </p>
+  );
+}
+
 function formatDateTime(value) {
   return new Date(value).toLocaleString();
 }
@@ -18,8 +34,12 @@ export default function DoctorDashboard() {
   const [error, setError] = useState("");
   const [prescriptionStatus, setPrescriptionStatus] = useState({ type: "", message: "" });
   const [labStatus, setLabStatus] = useState({ type: "", message: "" });
+  const [recordStatus, setRecordStatus] = useState({ type: "", message: "" });
+  const [appointmentStatusBanner, setAppointmentStatusBanner] = useState({ type: "", message: "" });
   const [isSubmittingPrescription, setIsSubmittingPrescription] = useState(false);
   const [isSubmittingLab, setIsSubmittingLab] = useState(false);
+  const [isSavingRecord, setIsSavingRecord] = useState(false);
+  const [activeAppointmentId, setActiveAppointmentId] = useState(null);
   const [prescriptionForm, setPrescriptionForm] = useState({
     appointmentId: "",
     doctorNotes: "",
@@ -30,6 +50,15 @@ export default function DoctorDashboard() {
     technicianId: "",
     testType: ""
   });
+  const [recordForm, setRecordForm] = useState({
+    appointmentId: "",
+    diagnosis: "",
+    treatment: "",
+    chronicIllnesses: "",
+    disabilityNotes: "",
+    generalNotes: ""
+  });
+  const [statusDrafts, setStatusDrafts] = useState({});
 
   async function loadDashboard() {
     try {
@@ -43,6 +72,7 @@ export default function DoctorDashboard() {
       setAppointments(appointmentResult);
       setMedicines(medicineResult);
       setLabTechs(techResult);
+      setStatusDrafts(Object.fromEntries(appointmentResult.map((appointment) => [appointment.appointment_id, appointment.status])));
     } catch (loadError) {
       setError(loadError.message || "Unable to load appointments.");
     } finally {
@@ -79,6 +109,11 @@ export default function DoctorDashboard() {
   function handleLabChange(event) {
     const { name, value } = event.target;
     setLabForm((current) => ({ ...current, [name]: value }));
+  }
+
+  function handleRecordChange(event) {
+    const { name, value } = event.target;
+    setRecordForm((current) => ({ ...current, [name]: value }));
   }
 
   async function handlePrescriptionSubmit(event) {
@@ -143,6 +178,58 @@ export default function DoctorDashboard() {
     }
   }
 
+  async function handleRecordSubmit(event) {
+    event.preventDefault();
+    setIsSavingRecord(true);
+    setRecordStatus({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/patients/records/${recordForm.appointmentId}`, {
+        method: "PUT",
+        body: JSON.stringify({
+          diagnosis: recordForm.diagnosis,
+          treatment: recordForm.treatment,
+          chronicIllnesses: recordForm.chronicIllnesses,
+          disabilityNotes: recordForm.disabilityNotes,
+          generalNotes: recordForm.generalNotes
+        })
+      });
+
+      setRecordStatus({ type: "success", message: result.message || "Medical record updated." });
+    } catch (submitError) {
+      setRecordStatus({ type: "error", message: submitError.message || "Unable to save medical record." });
+    } finally {
+      setIsSavingRecord(false);
+    }
+  }
+
+  async function handleAppointmentStatusUpdate(appointmentId) {
+    setActiveAppointmentId(appointmentId);
+    setAppointmentStatusBanner({ type: "", message: "" });
+
+    try {
+      const result = await apiRequest(`/api/appointments/${appointmentId}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          status: statusDrafts[appointmentId]
+        })
+      });
+
+      setAppointmentStatusBanner({
+        type: "success",
+        message: result.message || "Appointment status updated."
+      });
+      await loadDashboard();
+    } catch (actionError) {
+      setAppointmentStatusBanner({
+        type: "error",
+        message: actionError.message || "Unable to update appointment status."
+      });
+    } finally {
+      setActiveAppointmentId(null);
+    }
+  }
+
   return (
     <DashboardLayout role="Doctor" title="Doctor Dashboard">
       <div className="grid gap-6 xl:grid-cols-[1.1fr_0.9fr]">
@@ -164,6 +251,7 @@ export default function DoctorDashboard() {
             <h3 className="text-xl font-semibold text-slate-900">Appointments from the database</h3>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
+              <Banner status={appointmentStatusBanner} />
               {!error && isLoading ? <EmptyState message="Loading appointments..." /> : null}
               {!error && !isLoading && appointments.length === 0 ? (
                 <EmptyState message="No appointments are assigned to this doctor in the database." />
@@ -176,7 +264,32 @@ export default function DoctorDashboard() {
                       <p className="font-semibold text-slate-900">{item.patient_name}</p>
                       <span className="text-sm text-brand-700">{formatDateTime(item.appointment_time)}</span>
                     </div>
-                    <p className="mt-2 text-sm text-slate-600">Status: {item.status}</p>
+                    <div className="mt-3 grid gap-3 md:grid-cols-[1fr_auto]">
+                      <select
+                        className="rounded-xl border border-slate-200 px-4 py-3 text-sm"
+                        value={statusDrafts[item.appointment_id] || item.status}
+                        onChange={(event) =>
+                          setStatusDrafts((current) => ({
+                            ...current,
+                            [item.appointment_id]: event.target.value
+                          }))
+                        }
+                      >
+                        {["Pending Approval", "Scheduled", "Rescheduled", "Checked In", "In Consultation", "Completed", "Cancelled"].map((status) => (
+                          <option key={status} value={status}>
+                            {status}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        className="rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 disabled:opacity-70"
+                        type="button"
+                        disabled={activeAppointmentId === item.appointment_id}
+                        onClick={() => handleAppointmentStatusUpdate(item.appointment_id)}
+                      >
+                        {activeAppointmentId === item.appointment_id ? "Saving..." : "Update Status"}
+                      </button>
+                    </div>
                   </div>
                 ))}
             </div>
@@ -204,7 +317,7 @@ export default function DoctorDashboard() {
               <textarea
                 className="min-h-28 w-full rounded-xl border border-slate-200 px-4 py-3"
                 name="doctorNotes"
-                placeholder="Doctor notes"
+                placeholder="Prescription notes"
                 value={prescriptionForm.doctorNotes}
                 onChange={handlePrescriptionChange}
               />
@@ -226,15 +339,7 @@ export default function DoctorDashboard() {
                   ))
                 )}
               </div>
-              {prescriptionStatus.message ? (
-                <p
-                  className={`rounded-xl px-4 py-3 text-sm ${
-                    prescriptionStatus.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
-                  }`}
-                >
-                  {prescriptionStatus.message}
-                </p>
-              ) : null}
+              <Banner status={prescriptionStatus} />
               <button
                 className="w-full rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
                 type="submit"
@@ -284,21 +389,76 @@ export default function DoctorDashboard() {
                 onChange={handleLabChange}
                 required
               />
-              {labStatus.message ? (
-                <p
-                  className={`rounded-xl px-4 py-3 text-sm ${
-                    labStatus.type === "error" ? "bg-red-50 text-red-700" : "bg-emerald-50 text-emerald-700"
-                  }`}
-                >
-                  {labStatus.message}
-                </p>
-              ) : null}
+              <Banner status={labStatus} />
               <button
                 className="w-full rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
                 type="submit"
                 disabled={isSubmittingLab || appointments.length === 0 || labTechs.length === 0}
               >
                 {isSubmittingLab ? "Ordering..." : "Order Lab Test"}
+              </button>
+            </div>
+          </form>
+
+          <form className="rounded-3xl bg-white p-6 shadow-sm" onSubmit={handleRecordSubmit}>
+            <h3 className="text-xl font-semibold text-slate-900">Medical record details</h3>
+            <div className="mt-5 space-y-4">
+              <select
+                className="w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="appointmentId"
+                value={recordForm.appointmentId}
+                onChange={handleRecordChange}
+                required
+              >
+                <option value="">Select appointment</option>
+                {appointments.map((appointment) => (
+                  <option key={appointment.appointment_id} value={appointment.appointment_id}>
+                    #{appointment.appointment_id} - {appointment.patient_name}
+                  </option>
+                ))}
+              </select>
+              <input
+                className="w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="diagnosis"
+                placeholder="Diagnosis"
+                value={recordForm.diagnosis}
+                onChange={handleRecordChange}
+              />
+              <textarea
+                className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="treatment"
+                placeholder="Treatment plan"
+                value={recordForm.treatment}
+                onChange={handleRecordChange}
+              />
+              <textarea
+                className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="chronicIllnesses"
+                placeholder="Previous chronic illnesses"
+                value={recordForm.chronicIllnesses}
+                onChange={handleRecordChange}
+              />
+              <textarea
+                className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="disabilityNotes"
+                placeholder="Disability notes"
+                value={recordForm.disabilityNotes}
+                onChange={handleRecordChange}
+              />
+              <textarea
+                className="min-h-24 w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="generalNotes"
+                placeholder="Additional notes"
+                value={recordForm.generalNotes}
+                onChange={handleRecordChange}
+              />
+              <Banner status={recordStatus} />
+              <button
+                className="w-full rounded-xl bg-brand-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-70"
+                type="submit"
+                disabled={isSavingRecord || appointments.length === 0}
+              >
+                {isSavingRecord ? "Saving..." : "Save Medical Record"}
               </button>
             </div>
           </form>
