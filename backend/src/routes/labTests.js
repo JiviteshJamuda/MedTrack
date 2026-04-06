@@ -30,16 +30,22 @@ router.post("/", requireAuth, requireRole("Doctor"), async (req, res, next) => {
 
 router.patch("/:testId/result", requireAuth, requireRole("Lab Tech"), async (req, res, next) => {
   try {
-    const { result, status } = req.body;
+    const { result, reportUrl, status } = req.body;
 
-    if (!result || !status) {
-      return res.status(400).json({ message: "result and status are required." });
+    if (!result || !reportUrl || !status) {
+      return res.status(400).json({ message: "result, reportUrl, and status are required." });
+    }
+
+    try {
+      new URL(reportUrl);
+    } catch (error) {
+      return res.status(400).json({ message: "reportUrl must be a valid URL." });
     }
 
     const affectedRows = await updateLabTestResult({
       testId: req.params.testId,
       technicianId: req.user.user_id,
-      resultText: result,
+      resultText: `${String(result).trim()}\n\nReport URL: ${String(reportUrl).trim()}`,
       status
     });
 

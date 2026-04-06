@@ -5,6 +5,19 @@ import { apiRequest } from "../../utils/api";
 
 const PREVIEW_LIMIT = 5;
 
+function splitStoredLabResult(value = "") {
+  const match = value.match(/\n\nReport URL:\s*(https?:\/\/\S+)\s*$/i);
+
+  if (!match) {
+    return { result: value, reportUrl: "" };
+  }
+
+  return {
+    result: value.slice(0, match.index).trim(),
+    reportUrl: match[1]
+  };
+}
+
 function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
 }
@@ -18,6 +31,7 @@ export default function LabTechDashboard() {
   const [resultForm, setResultForm] = useState({
     testId: "",
     result: "",
+    reportUrl: "",
     status: "Completed"
   });
 
@@ -60,6 +74,7 @@ export default function LabTechDashboard() {
         method: "PATCH",
         body: JSON.stringify({
           result: resultForm.result.trim(),
+          reportUrl: resultForm.reportUrl.trim(),
           status: resultForm.status
         })
       });
@@ -68,6 +83,7 @@ export default function LabTechDashboard() {
       setResultForm({
         testId: "",
         result: "",
+        reportUrl: "",
         status: "Completed"
       });
       await loadTests();
@@ -116,12 +132,17 @@ export default function LabTechDashboard() {
                     className="w-full rounded-2xl bg-slate-50 px-4 py-4 text-left"
                     type="button"
                     onClick={() =>
-                      setResultForm((current) => ({
-                        ...current,
-                        testId: String(test.test_id),
-                        result: test.result || "",
-                        status: test.status === "Completed" ? "Completed" : "In Progress"
-                      }))
+                      {
+                        const parsed = splitStoredLabResult(test.result || "");
+
+                        setResultForm((current) => ({
+                          ...current,
+                          testId: String(test.test_id),
+                          result: parsed.result,
+                          reportUrl: parsed.reportUrl,
+                          status: test.status === "Completed" ? "Completed" : "In Progress"
+                        }));
+                      }
                     }
                   >
                     <div className="flex items-center justify-between">
@@ -174,6 +195,15 @@ export default function LabTechDashboard() {
                 name="result"
                 placeholder="Enter lab result"
                 value={resultForm.result}
+                onChange={handleFormChange}
+                required
+              />
+              <input
+                className="w-full rounded-xl border border-slate-200 px-4 py-3"
+                name="reportUrl"
+                type="url"
+                placeholder="Report URL"
+                value={resultForm.reportUrl}
                 onChange={handleFormChange}
                 required
               />

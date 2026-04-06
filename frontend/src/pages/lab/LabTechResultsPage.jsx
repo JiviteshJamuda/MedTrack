@@ -2,6 +2,19 @@ import { useEffect, useState } from "react";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { apiRequest } from "../../utils/api";
 
+function splitStoredLabResult(value = "") {
+  const match = value.match(/\n\nReport URL:\s*(https?:\/\/\S+)\s*$/i);
+
+  if (!match) {
+    return { result: value, reportUrl: "" };
+  }
+
+  return {
+    result: value.slice(0, match.index).trim(),
+    reportUrl: match[1]
+  };
+}
+
 function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
 }
@@ -14,6 +27,7 @@ export default function LabTechResultsPage() {
   const [form, setForm] = useState({
     testId: "",
     result: "",
+    reportUrl: "",
     status: "Completed"
   });
 
@@ -45,6 +59,7 @@ export default function LabTechResultsPage() {
         method: "PATCH",
         body: JSON.stringify({
           result: form.result.trim(),
+          reportUrl: form.reportUrl.trim(),
           status: form.status
         })
       });
@@ -52,6 +67,7 @@ export default function LabTechResultsPage() {
       setForm({
         testId: "",
         result: "",
+        reportUrl: "",
         status: "Completed"
       });
       await loadTests();
@@ -100,6 +116,37 @@ export default function LabTechResultsPage() {
             onChange={handleChange}
             required
           />
+          <input
+            className="w-full rounded-xl border border-slate-200 px-4 py-3"
+            name="reportUrl"
+            type="url"
+            placeholder="Report URL"
+            value={form.reportUrl}
+            onChange={handleChange}
+            required
+          />
+          {!isLoading && form.testId ? (
+            <button
+              className="text-left text-sm font-semibold text-brand-700"
+              type="button"
+              onClick={() => {
+                const selectedTest = tests.find((item) => String(item.test_id) === form.testId);
+
+                if (!selectedTest) {
+                  return;
+                }
+
+                const parsed = splitStoredLabResult(selectedTest.result || "");
+                setForm((current) => ({
+                  ...current,
+                  result: parsed.result,
+                  reportUrl: parsed.reportUrl
+                }));
+              }}
+            >
+              Load saved result text and URL
+            </button>
+          ) : null}
           {status.message ? (
             <p
               className={`rounded-xl px-4 py-3 text-sm ${
