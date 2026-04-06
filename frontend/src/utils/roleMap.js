@@ -8,9 +8,10 @@ export const rolePaths = {
 
 export const navByRole = {
   Admin: [
-    { label: "Users", anchor: "admin-appointments" },
+    { label: "Users", anchor: "admin-users" },
+    { label: "Departments", anchor: "admin-departments" },
     { label: "Inventory", anchor: "admin-inventory" },
-    { label: "Billing", anchor: "admin-billing" }
+    { label: "Reports", anchor: "admin-reports" }
   ],
   Doctor: [
     { label: "Appointments", anchor: "doctor-appointments" },

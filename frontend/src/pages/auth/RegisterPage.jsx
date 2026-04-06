@@ -5,6 +5,7 @@ import { API_BASE_URL } from "../../utils/api";
 import { rolePaths } from "../../utils/roleMap";
 
 const roleOptions = [
+  { label: "Admin", value: "1" },
   { label: "Patient", value: "3" },
   { label: "Doctor", value: "2" },
   { label: "Lab Tech", value: "4" },
@@ -17,6 +18,7 @@ const initialForm = {
   password: "",
   age: "",
   roleId: "3",
+  adminKey: "",
   gender: "",
   specialization: "",
   departmentId: "1"
@@ -36,6 +38,7 @@ export default function RegisterPage() {
   }, [navigate]);
 
   const isDoctor = formData.roleId === "2";
+  const isAdmin = formData.roleId === "1";
   const showPatientFields = formData.roleId === "3";
 
   function handleChange(event) {
@@ -58,6 +61,10 @@ export default function RegisterPage() {
       password: formData.password,
       roleId: Number(formData.roleId)
     };
+
+    if (isAdmin) {
+      payload.adminKey = formData.adminKey;
+    }
 
     if (showPatientFields) {
       payload.age = formData.age === "" ? 0 : Number(formData.age);
@@ -145,6 +152,18 @@ export default function RegisterPage() {
             </option>
           ))}
         </select>
+
+        {isAdmin ? (
+          <input
+            className="rounded-lg border p-3"
+            name="adminKey"
+            type="password"
+            placeholder="Admin key"
+            value={formData.adminKey}
+            onChange={handleChange}
+            required
+          />
+        ) : null}
 
         {showPatientFields ? (
           <>

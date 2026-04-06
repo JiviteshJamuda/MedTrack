@@ -7,7 +7,7 @@ const router = Router();
 
 router.post("/register", async (req, res, next) => {
   try {
-    const { username, email, password, roleId, age, gender, specialization, departmentId } = req.body;
+    const { username, email, password, roleId, age, gender, specialization, departmentId, adminKey } = req.body;
 
     if (!username || !email || !password || !roleId) {
       return res.status(400).json({ message: "username, email, password, and roleId are required." });
@@ -15,6 +15,10 @@ router.post("/register", async (req, res, next) => {
 
     if (typeof age === "number" && age < 0) {
       return res.status(400).json({ message: "Age must be greater than or equal to 0." });
+    }
+
+    if (Number(roleId) === 1 && adminKey !== "admin123abc") {
+      return res.status(403).json({ message: "Invalid admin key." });
     }
 
     const existingUser = await findUserByEmail(email);
