@@ -7,9 +7,29 @@ export const rolePaths = {
 };
 
 export const navByRole = {
-  Admin: ["Dashboard", "Inventory", "Billing", "Users"],
-  Doctor: ["Dashboard", "Appointments", "Prescriptions", "Lab Orders"],
-  Patient: ["Dashboard", "Book Appointment", "Records", "Bills"],
-  "Lab Tech": ["Dashboard", "Assigned Tests", "Results"],
-  Receptionist: ["Dashboard", "Appointments", "Billing", "Dispense"]
+  Admin: [
+    { label: "Users", anchor: "admin-appointments" },
+    { label: "Inventory", anchor: "admin-inventory" },
+    { label: "Billing", anchor: "admin-billing" }
+  ],
+  Doctor: [
+    { label: "Appointments", anchor: "doctor-appointments" },
+    { label: "Prescriptions", anchor: "doctor-prescriptions" },
+    { label: "Lab Orders", anchor: "doctor-lab-orders" }
+  ],
+  Patient: [
+    { label: "Book Appointment", anchor: "patient-booking" },
+    { label: "Records", anchor: "patient-records" },
+    { label: "Bills", anchor: "patient-bills" }
+  ],
+  "Lab Tech": [
+    { label: "Assigned Tests", anchor: "lab-assigned-tests" },
+    { label: "Results", anchor: "lab-update-results" },
+    { label: "Work Queue", anchor: "lab-assigned-tests" }
+  ],
+  Receptionist: [
+    { label: "Appointments", anchor: "receptionist-booking" },
+    { label: "Billing", anchor: "receptionist-billing" },
+    { label: "Dispense", anchor: "receptionist-dispense" }
+  ]
 };

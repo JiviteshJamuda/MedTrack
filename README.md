@@ -4,9 +4,19 @@ Initial scaffold for a Hospital Management System built with React (Vite), Expre
 
 ## Structure
 
+- `package.json` Root convenience scripts for running frontend and backend separately.
 - `frontend/` React + Tailwind starter with role-based routing scaffold.
 - `backend/` Express API starter with JWT auth, DAL-style repositories, and core route modules.
-- `database/schema.sql` Normalized MySQL schema and seed data for roles and departments.
+- `database/schema.sql` Normalized MySQL schema and base seed data for roles and departments.
+- `database/migrations/` Reserved for future schema changes.
+- `database/seeds/` Reserved for sample/demo data.
+
+## Run Commands
+
+- `npm run dev:backend` from the repo root starts the Express API.
+- `npm run dev:frontend` from the repo root starts the React app.
+- `npm run start:backend` from the repo root starts the backend without nodemon.
+- `npm run build:frontend` from the repo root builds the frontend.
 
 ## API Route Groups
 

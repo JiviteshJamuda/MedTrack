@@ -17,3 +17,14 @@ export async function createMedicine({ medicineName, stockQty, price }) {
 
   return result.insertId;
 }
+
+export async function updateMedicine({ medicineId, stockQty, price }) {
+  const result = await query(
+    `UPDATE Medicine_Inventory
+     SET stock_qty = ?, price = ?
+     WHERE medicine_id = ?`,
+    [stockQty, price, medicineId]
+  );
+
+  return result.affectedRows;
+}
