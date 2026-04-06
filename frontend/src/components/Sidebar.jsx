@@ -44,12 +44,16 @@ export default function Sidebar({ role = "Patient", user, onLogout }) {
           {items.map((item) => (
             <NavLink
               key={item.label}
-              className="block rounded-xl bg-white/10 px-4 py-3 text-sm text-sky-50 transition hover:bg-white/20"
-              to={`${dashboardPath}#${item.anchor}`}
+              className={({ isActive }) =>
+                `block rounded-xl px-4 py-3 text-sm transition ${
+                  isActive ? "bg-white text-brand-900" : "bg-white/10 text-sky-50 hover:bg-white/20"
+                }`
+              }
+              to={item.to}
             >
               <div className="flex items-center justify-between gap-3">
                 <span>{item.label}</span>
-                {location.pathname === dashboardPath ? <span className="text-xs text-sky-200">Jump</span> : null}
+                {location.pathname === item.to.split("#")[0] ? <span className="text-xs text-brand-700">Open</span> : null}
               </div>
             </NavLink>
           ))}

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { apiRequest } from "../../utils/api";
+
+const PREVIEW_LIMIT = 5;
 
 function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
@@ -93,7 +96,12 @@ export default function LabTechDashboard() {
           </div>
 
           <div className="rounded-3xl bg-white p-6 shadow-sm" id="lab-assigned-tests">
-            <h3 className="text-xl font-semibold text-slate-900">Assigned lab tests from the database</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Assigned lab tests</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/lab-tech/tests">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               {!error && isLoading ? <EmptyState message="Loading lab tests..." /> : null}
@@ -102,7 +110,7 @@ export default function LabTechDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                tests.map((test) => (
+                tests.slice(0, PREVIEW_LIMIT).map((test) => (
                   <button
                     key={test.test_id}
                     className="w-full rounded-2xl bg-slate-50 px-4 py-4 text-left"
@@ -130,7 +138,12 @@ export default function LabTechDashboard() {
 
         <section className="space-y-6">
           <form className="rounded-3xl bg-white p-6 shadow-sm" id="lab-update-results" onSubmit={handleResultSubmit}>
-            <h3 className="text-xl font-semibold text-slate-900">Update lab result</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Update lab result</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/lab-tech/results">
+                Open page
+              </Link>
+            </div>
             <div className="mt-5 space-y-4">
               <select
                 className="w-full rounded-xl border border-slate-200 px-4 py-3"

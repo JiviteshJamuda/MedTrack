@@ -1,9 +1,19 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.js";
+import { listDepartments } from "../repositories/adminRepository.js";
 import { listDoctors, listLabTechs, listPatients } from "../repositories/lookupRepository.js";
 import { listMedicines } from "../repositories/inventoryRepository.js";
 
 const router = Router();
+
+router.get("/departments", async (req, res, next) => {
+  try {
+    const departments = await listDepartments();
+    return res.json(departments);
+  } catch (error) {
+    return next(error);
+  }
+});
 
 router.get("/doctors", requireAuth, async (req, res, next) => {
   try {

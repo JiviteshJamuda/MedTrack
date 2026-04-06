@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { apiRequest } from "../../utils/api";
+
+const PREVIEW_LIMIT = 4;
 
 function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
@@ -248,7 +251,12 @@ export default function DoctorDashboard() {
           </div>
 
           <div className="rounded-3xl bg-white p-6 shadow-sm" id="doctor-appointments">
-            <h3 className="text-xl font-semibold text-slate-900">Appointments from the database</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Recent appointments</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/doctor/appointments">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               <Banner status={appointmentStatusBanner} />
@@ -258,7 +266,7 @@ export default function DoctorDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                appointments.map((item) => (
+                appointments.slice(0, PREVIEW_LIMIT).map((item) => (
                   <div key={item.appointment_id} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <div className="flex items-center justify-between gap-4">
                       <p className="font-semibold text-slate-900">{item.patient_name}</p>
@@ -298,7 +306,12 @@ export default function DoctorDashboard() {
 
         <section className="space-y-6">
           <form className="rounded-3xl bg-white p-6 shadow-sm" id="doctor-prescriptions" onSubmit={handlePrescriptionSubmit}>
-            <h3 className="text-xl font-semibold text-slate-900">Create prescription</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Create prescription</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/doctor/prescriptions">
+                Open page
+              </Link>
+            </div>
             <div className="mt-5 space-y-4">
               <select
                 className="w-full rounded-xl border border-slate-200 px-4 py-3"
@@ -351,7 +364,12 @@ export default function DoctorDashboard() {
           </form>
 
           <form className="rounded-3xl bg-white p-6 shadow-sm" id="doctor-lab-orders" onSubmit={handleLabSubmit}>
-            <h3 className="text-xl font-semibold text-slate-900">Order lab test</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Order lab test</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/doctor/lab-orders">
+                Open page
+              </Link>
+            </div>
             <div className="mt-5 space-y-4">
               <select
                 className="w-full rounded-xl border border-slate-200 px-4 py-3"
@@ -401,7 +419,12 @@ export default function DoctorDashboard() {
           </form>
 
           <form className="rounded-3xl bg-white p-6 shadow-sm" onSubmit={handleRecordSubmit}>
-            <h3 className="text-xl font-semibold text-slate-900">Medical record details</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Medical record details</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/doctor/records">
+                Open page
+              </Link>
+            </div>
             <div className="mt-5 space-y-4">
               <select
                 className="w-full rounded-xl border border-slate-200 px-4 py-3"

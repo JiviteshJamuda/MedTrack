@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { apiRequest } from "../../utils/api";
+
+const PREVIEW_LIMIT = 4;
 
 function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
@@ -189,7 +192,12 @@ export default function PatientDashboard() {
           </div>
 
           <div className="rounded-3xl bg-white p-6 shadow-sm" id="patient-records">
-            <h3 className="text-xl font-semibold text-slate-900">Appointments from your database records</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Recent appointments</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/patient/appointments">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               <StatusBanner status={actionStatus} />
@@ -199,7 +207,7 @@ export default function PatientDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                appointments.map((item) => (
+                appointments.slice(0, PREVIEW_LIMIT).map((item) => (
                   <div key={item.appointment_id} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <div className="flex items-center justify-between gap-4">
                       <p className="font-semibold text-slate-900">{item.doctor_name}</p>
@@ -226,7 +234,12 @@ export default function PatientDashboard() {
 
         <section className="space-y-6">
           <div className="rounded-3xl bg-white p-6 shadow-sm" id="patient-bills">
-            <h3 className="text-xl font-semibold text-slate-900">Medical records</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Medical records</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/patient/records">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               {!error && isLoading ? <EmptyState message="Loading medical records..." /> : null}
@@ -235,7 +248,7 @@ export default function PatientDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                records.slice(0, 10).map((record, index) => (
+                records.slice(0, PREVIEW_LIMIT).map((record, index) => (
                   <div key={`${record.appointment_id}-${record.test_id || index}`} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <p className="font-semibold text-slate-900">Appointment #{record.appointment_id}</p>
                     <p className="mt-1 text-sm text-slate-600">Diagnosis: {record.medical_record?.diagnosis || "Not recorded"}</p>
@@ -258,7 +271,12 @@ export default function PatientDashboard() {
           </div>
 
           <div className="rounded-3xl bg-white p-6 shadow-sm">
-            <h3 className="text-xl font-semibold text-slate-900">Billing records</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Billing records</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/patient/bills">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               {!error && isLoading ? <EmptyState message="Loading bills..." /> : null}
@@ -267,7 +285,7 @@ export default function PatientDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                bills.map((bill) => (
+                bills.slice(0, PREVIEW_LIMIT).map((bill) => (
                   <div key={bill.bill_id} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <p className="font-semibold text-slate-900">Bill #{bill.bill_id}</p>
                     <p className="mt-1 text-sm text-slate-600">

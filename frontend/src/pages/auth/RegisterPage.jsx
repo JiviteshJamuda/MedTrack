@@ -27,6 +27,7 @@ const initialForm = {
 export default function RegisterPage() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState(initialForm);
+  const [departments, setDepartments] = useState([]);
   const [status, setStatus] = useState({ type: "", message: "" });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -36,6 +37,25 @@ export default function RegisterPage() {
       navigate(rolePaths[user?.role_name] || "/", { replace: true });
     }
   }, [navigate]);
+
+  useEffect(() => {
+    async function loadDepartments() {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/lookups/departments`);
+        const result = await response.json().catch(() => []);
+
+        if (!response.ok) {
+          throw new Error();
+        }
+
+        setDepartments(Array.isArray(result) ? result : []);
+      } catch {
+        setDepartments([]);
+      }
+    }
+
+    loadDepartments();
+  }, []);
 
   const isDoctor = formData.roleId === "2";
   const isAdmin = formData.roleId === "1";
@@ -197,15 +217,19 @@ export default function RegisterPage() {
               value={formData.specialization}
               onChange={handleChange}
             />
-            <input
+            <select
               className="rounded-lg border p-3"
               name="departmentId"
-              type="number"
-              min="1"
-              placeholder="Department ID"
               value={formData.departmentId}
               onChange={handleChange}
-            />
+            >
+              {departments.length === 0 ? <option value="1">Department 1</option> : null}
+              {departments.map((department) => (
+                <option key={department.department_id} value={department.department_id}>
+                  {department.department_id} - {department.department_name}
+                </option>
+              ))}
+            </select>
           </>
         ) : null}
 

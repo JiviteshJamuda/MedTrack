@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import { apiRequest } from "../../utils/api";
+
+const PREVIEW_LIMIT = 4;
 
 function EmptyState({ message }) {
   return <p className="rounded-2xl bg-slate-50 px-4 py-4 text-sm text-slate-500">{message}</p>;
@@ -238,7 +241,12 @@ export default function ReceptionistDashboard() {
           </div>
 
           <form className="rounded-3xl bg-white p-6 shadow-sm" id="receptionist-booking" onSubmit={handleBookingSubmit}>
-            <h3 className="text-xl font-semibold text-slate-900">Book appointment for a patient</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Book appointment for a patient</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/receptionist/appointments">
+                Open page
+              </Link>
+            </div>
             <div className="mt-5 grid gap-4 md:grid-cols-2">
               <select
                 className="w-full rounded-xl border border-slate-200 px-4 py-3"
@@ -293,7 +301,12 @@ export default function ReceptionistDashboard() {
           </form>
 
           <div className="rounded-3xl bg-white p-6 shadow-sm" id="receptionist-billing">
-            <h3 className="text-xl font-semibold text-slate-900">Appointments from the database</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Recent appointments</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/receptionist/appointments">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               {!error && isLoading ? <EmptyState message="Loading appointments..." /> : null}
@@ -302,7 +315,7 @@ export default function ReceptionistDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                data.upcomingAppointments.map((item) => (
+                data.upcomingAppointments.slice(0, PREVIEW_LIMIT).map((item) => (
                   <div key={item.appointment_id} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <div className="flex items-center justify-between gap-4">
                       <p className="font-semibold text-slate-900">{item.patient_name}</p>
@@ -371,7 +384,12 @@ export default function ReceptionistDashboard() {
 
         <section className="space-y-6">
           <div className="rounded-3xl bg-white p-6 shadow-sm" id="receptionist-dispense">
-            <h3 className="text-xl font-semibold text-slate-900">Generate bills</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Generate bills</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/receptionist/billing">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               {!error && isLoading ? <EmptyState message="Loading billable appointments..." /> : null}
@@ -380,7 +398,7 @@ export default function ReceptionistDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                data.billableAppointments.map((item) => (
+                data.billableAppointments.slice(0, PREVIEW_LIMIT).map((item) => (
                   <div key={item.appointment_id} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <p className="font-semibold text-slate-900">{item.patient_name}</p>
                     <p className="mt-1 text-sm text-slate-600">
@@ -400,7 +418,12 @@ export default function ReceptionistDashboard() {
           </div>
 
           <div className="rounded-3xl bg-white p-6 shadow-sm">
-            <h3 className="text-xl font-semibold text-slate-900">Pending prescription pickup</h3>
+            <div className="flex items-center justify-between gap-4">
+              <h3 className="text-xl font-semibold text-slate-900">Pending prescription pickup</h3>
+              <Link className="text-sm font-semibold text-brand-700" to="/receptionist/dispense">
+                View all
+              </Link>
+            </div>
             <div className="mt-5 space-y-3">
               {error ? <EmptyState message={error} /> : null}
               {!error && isLoading ? <EmptyState message="Loading prescriptions..." /> : null}
@@ -409,7 +432,7 @@ export default function ReceptionistDashboard() {
               ) : null}
               {!error &&
                 !isLoading &&
-                data.pendingPrescriptions.map((item) => (
+                data.pendingPrescriptions.slice(0, PREVIEW_LIMIT).map((item) => (
                   <div key={item.prescription_id} className="rounded-2xl bg-slate-50 px-4 py-4">
                     <p className="font-semibold text-slate-900">{item.patient_name}</p>
                     <p className="mt-1 text-sm text-slate-600">

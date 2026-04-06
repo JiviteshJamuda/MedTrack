@@ -8,29 +8,29 @@ export const rolePaths = {
 
 export const navByRole = {
   Admin: [
-    { label: "Users", anchor: "admin-users" },
-    { label: "Departments", anchor: "admin-departments" },
-    { label: "Inventory", anchor: "admin-inventory" },
-    { label: "Reports", anchor: "admin-reports" }
+    { label: "Users", to: "/admin#admin-users" },
+    { label: "Departments", to: "/admin#admin-departments" },
+    { label: "Inventory", to: "/admin#admin-inventory" },
+    { label: "Reports", to: "/admin#admin-reports" }
   ],
   Doctor: [
-    { label: "Appointments", anchor: "doctor-appointments" },
-    { label: "Prescriptions", anchor: "doctor-prescriptions" },
-    { label: "Lab Orders", anchor: "doctor-lab-orders" }
+    { label: "Appointments", to: "/doctor/appointments" },
+    { label: "Prescriptions", to: "/doctor/prescriptions" },
+    { label: "Lab Orders", to: "/doctor/lab-orders" },
+    { label: "Records", to: "/doctor/records" }
   ],
   Patient: [
-    { label: "Book Appointment", anchor: "patient-booking" },
-    { label: "Records", anchor: "patient-records" },
-    { label: "Bills", anchor: "patient-bills" }
+    { label: "Appointments", to: "/patient/appointments" },
+    { label: "Records", to: "/patient/records" },
+    { label: "Bills", to: "/patient/bills" }
   ],
   "Lab Tech": [
-    { label: "Assigned Tests", anchor: "lab-assigned-tests" },
-    { label: "Results", anchor: "lab-update-results" },
-    { label: "Work Queue", anchor: "lab-assigned-tests" }
+    { label: "Assigned Tests", to: "/lab-tech/tests" },
+    { label: "Results", to: "/lab-tech/results" }
   ],
   Receptionist: [
-    { label: "Appointments", anchor: "receptionist-booking" },
-    { label: "Billing", anchor: "receptionist-billing" },
-    { label: "Dispense", anchor: "receptionist-dispense" }
+    { label: "Appointments", to: "/receptionist/appointments" },
+    { label: "Billing", to: "/receptionist/billing" },
+    { label: "Dispense", to: "/receptionist/dispense" }
   ]
 };
